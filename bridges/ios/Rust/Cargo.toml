@@ -1,0 +1,19 @@
+[package]
+name = "livephoto-ios-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "livephoto_ios_ffi"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+livephoto-format = { path = "../../../crates/livephoto-format" }
+livephoto-toolkit = { path = "../../../crates/livephoto-toolkit" }
+serde_json.workspace = true
+uniffi = { version = "0.29.5", features = ["cli"] }
+
+[build-dependencies]
+uniffi = { version = "0.29.5", features = ["build"] }

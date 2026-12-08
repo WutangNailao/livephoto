@@ -3,6 +3,7 @@ members = [
     "crates/livephoto-format",
     "crates/livephoto-toolkit",
     "crates/livephoto-cli",
+    "bridges/ios/Rust",
 ]
 resolver = "3"
 

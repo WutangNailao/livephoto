@@ -1,0 +1,56 @@
+namespace livephoto {};
+
+dictionary PackOptions {
+    string manifest_path;
+    string photo_path;
+    string video_path;
+    string output_path;
+    string? thumbnail_path;
+    string? exif_raw_path;
+    string? xmp_path;
+    string? apple_bridge_json_path;
+    string? android_bridge_json_path;
+    boolean emit_crc32c;
+};
+
+dictionary PackResponse {
+    boolean ok;
+    string error_message;
+    string output_path;
+};
+
+dictionary InspectOptions {
+    string file_path;
+    boolean recovery;
+    boolean verify_checksums;
+};
+
+dictionary InspectResponse {
+    boolean ok;
+    string error_message;
+    string manifest_json;
+    string header_json;
+    string chunks_json;
+    string conformance_json;
+    boolean is_clean;
+};
+
+dictionary UnpackOptions {
+    string file_path;
+    string output_dir;
+};
+
+dictionary UnpackResponse {
+    boolean ok;
+    string error_message;
+    string output_dir;
+    string conformance_json;
+    boolean is_clean;
+};
+
+namespace livephoto {
+
+    PackResponse pack_livephoto(PackOptions options);
+    InspectResponse inspect_livephoto(InspectOptions options);
+    UnpackResponse unpack_livephoto(UnpackOptions options);
+};

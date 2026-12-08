@@ -1,4 +1,8 @@
 /target
+/bridges/ios/.build/
+/bridges/ios/Artifacts/
+/bridges/ios/generated/
+/bridges/ios/Sources/LivePhotoKit/livephoto.swift
 
 .DS_Store
 
