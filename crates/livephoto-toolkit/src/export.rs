@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use livephoto_format::{LivePhotoFile, PhotoFormat, VideoFormat};
 
+use crate::inspect::{InspectRequest, inspect_livephoto};
 use crate::media::{PhotoConvertRequest, VideoConvertRequest, convert_photo, convert_video};
-use crate::{InspectRequest, inspect_livephoto};
 
 #[derive(Debug)]
 pub struct ExportedMedia<'a, F> {
