@@ -40,11 +40,9 @@ This project exists to make dynamic photos easier to:
 - `crates/livephoto-format`
   Rust implementation of the container format
 - `crates/livephoto-toolkit`
-  Reusable high-level Rust APIs for packing, inspecting, and unpacking `.livephoto` files
-- `crates/livephoto-media`
-  Reusable media output conversion planning for image and video formats
+  Reusable Rust APIs for packing, inspecting, unpacking, and exporting `.livephoto` files, with optional media format conversion during export
 - `crates/livephoto-cli`
-  CLI for packing, inspecting, and unpacking `.livephoto` files
+  CLI for packing, inspecting, unpacking, and exporting `.livephoto` files; see the [command guide](crates/livephoto-cli/README.md)
 - `web/`
   Minimal Web player
 
@@ -59,6 +57,7 @@ The current implementation supports:
 - CRC32C checksum verification
 - recovery-mode chunk scanning if TOC parsing fails
 - lossless preservation of unknown optional chunks during rewrite
+- photo and video export with independent target formats; unspecified targets preserve the original media
 - a minimal browser-based player for local `.livephoto` files
 
 ## Quick Start

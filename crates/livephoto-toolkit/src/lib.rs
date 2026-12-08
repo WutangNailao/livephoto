@@ -1,3 +1,6 @@
+mod export;
+mod media;
+
 use std::fs;
 use std::path::PathBuf;
 
@@ -6,6 +9,11 @@ use livephoto_format::{
     AndroidBridgeV1, AppleBridgeV1, LivePhotoAsset, LivePhotoFile, ManifestV1, OptionalChunk,
     ReaderOptions, Strictness, ValidationReport, WriterOptions, inspect_file,
 };
+
+pub use export::{
+    ExportRequest, ExportResult, ExportedMedia, export_livephoto, export_photo, export_video,
+};
+pub use livephoto_format::{PhotoFormat, VideoFormat};
 
 #[derive(Debug, Clone)]
 pub struct PackRequest {

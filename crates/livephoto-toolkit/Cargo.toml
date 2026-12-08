@@ -9,3 +9,8 @@ authors.workspace = true
 anyhow.workspace = true
 serde_json.workspace = true
 livephoto-format = { path = "../livephoto-format" }
+heic = "0.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+oxideav-core = "0.1"
+oxideav-mp4 = "0.0.4"
+thiserror.workspace = true

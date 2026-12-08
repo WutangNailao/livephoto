@@ -40,11 +40,9 @@
 - `crates/livephoto-format`
   `.livephoto` 格式的 Rust 实现
 - `crates/livephoto-toolkit`
-  可复用的高层 Rust API，用于打包、检查、解包 `.livephoto` 文件
-- `crates/livephoto-media`
-  可复用的图片和视频输出格式转换规划层
+  可复用的 Rust API，用于打包、检查、解包和导出 `.livephoto`，导出时可选媒体格式转换
 - `crates/livephoto-cli`
-  用于打包、检查、解包 `.livephoto` 的命令行工具
+  用于打包、检查、解包和导出 `.livephoto` 的命令行工具，见[命令指南](crates/livephoto-cli/README.zh-CN.md)
 - `web/`
   最小 Web 播放器
 
@@ -59,6 +57,7 @@
 - CRC32C 校验
 - TOC 损坏时的恢复模式扫描
 - 重写过程中对未知可选 chunk 的无损保留
+- 导出照片和视频时可分别指定目标格式，未指定的素材原样保留
 - 一个可读取本地 `.livephoto` 文件的最小浏览器播放器
 
 ## 快速开始
