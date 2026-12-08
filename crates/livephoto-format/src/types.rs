@@ -3,7 +3,7 @@ use std::io::{Read, Write};
 use crate::error::{Error, Result};
 
 pub const MAGIC: [u8; 4] = *b"LPHF";
-pub const FILE_HEADER_SIZE_V1: u32 = 68;
+pub const FILE_HEADER_SIZE_V1: u32 = 72;
 pub const MAJOR_VERSION_V1: u16 = 1;
 pub const MINOR_VERSION_V1: u16 = 0;
 
@@ -25,28 +25,26 @@ pub struct LpFileHeaderV1 {
     pub magic: [u8; 4],
     pub major_version: u16,
     pub minor_version: u16,
-    pub header_size: u32,
     pub flags: u64,
     pub toc_offset: u64,
     pub toc_length: u64,
     pub file_size: u64,
-    pub primary_manifest_id: u64,
-    pub reserved: [u64; 2],
+    pub menifest_chunk_id: u64,
+    pub reserved: [u64; 3],
 }
 
 impl LpFileHeaderV1 {
-    pub fn new(primary_manifest_id: u64) -> Self {
+    pub fn new(menifest_chunk_id: u64) -> Self {
         Self {
             magic: MAGIC,
             major_version: MAJOR_VERSION_V1,
             minor_version: MINOR_VERSION_V1,
-            header_size: FILE_HEADER_SIZE_V1,
             flags: 0,
             toc_offset: 0,
             toc_length: 0,
             file_size: 0,
-            primary_manifest_id,
-            reserved: [0; 2],
+            menifest_chunk_id,
+            reserved: [0; 3],
         }
     }
 
@@ -55,23 +53,24 @@ impl LpFileHeaderV1 {
         reader.read_exact(&mut magic)?;
         let major_version = read_u16(reader)?;
         let minor_version = read_u16(reader)?;
-        let header_size = read_u32(reader)?;
         let flags = read_u64(reader)?;
         let toc_offset = read_u64(reader)?;
         let toc_length = read_u64(reader)?;
         let file_size = read_u64(reader)?;
-        let primary_manifest_id = read_u64(reader)?;
-        let reserved = [read_u64(reader)?, read_u64(reader)?];
+        let menifest_chunk_id = read_u64(reader)?;
+        let mut reserved = [0; 3];
+        for value in &mut reserved {
+            *value = read_u64(reader)?;
+        }
         Ok(Self {
             magic,
             major_version,
             minor_version,
-            header_size,
             flags,
             toc_offset,
             toc_length,
             file_size,
-            primary_manifest_id,
+            menifest_chunk_id,
             reserved,
         })
     }
@@ -80,14 +79,14 @@ impl LpFileHeaderV1 {
         writer.write_all(&self.magic)?;
         write_u16(writer, self.major_version)?;
         write_u16(writer, self.minor_version)?;
-        write_u32(writer, self.header_size)?;
         write_u64(writer, self.flags)?;
         write_u64(writer, self.toc_offset)?;
         write_u64(writer, self.toc_length)?;
         write_u64(writer, self.file_size)?;
-        write_u64(writer, self.primary_manifest_id)?;
-        write_u64(writer, self.reserved[0])?;
-        write_u64(writer, self.reserved[1])?;
+        write_u64(writer, self.menifest_chunk_id)?;
+        for value in self.reserved {
+            write_u64(writer, value)?;
+        }
         Ok(())
     }
 
@@ -98,12 +97,6 @@ impl LpFileHeaderV1 {
         if self.major_version != MAJOR_VERSION_V1 {
             return Err(Error::UnsupportedMajorVersion(self.major_version));
         }
-        if self.header_size != FILE_HEADER_SIZE_V1 {
-            return Err(Error::MalformedHeader(format!(
-                "header_size {} must equal {}",
-                self.header_size, FILE_HEADER_SIZE_V1
-            )));
-        }
         if self.toc_offset == 0 {
             return Err(Error::MalformedHeader(
                 "toc_offset must not be zero".to_string(),
@@ -112,7 +105,7 @@ impl LpFileHeaderV1 {
         if self.file_size < u64::from(FILE_HEADER_SIZE_V1) {
             return Err(Error::MalformedHeader("file_size too small".to_string()));
         }
-        if strict && self.reserved != [0, 0] {
+        if strict && self.reserved != [0; 3] {
             return Err(Error::MalformedHeader(
                 "reserved fields must be zero in strict mode".to_string(),
             ));

@@ -119,7 +119,7 @@ manifest 中所有时长与时间戳字段，除非明确说明，否则统一�
 
 ## 6. 文件头
 
-文件以固定 68 字节的 header 开始。
+文件以固定 72 字节的文件头开始。第一个 chunk 从文件偏移 72 开始。
 
 ### 6.1 二进制布局
 
@@ -128,13 +128,12 @@ struct LPFileHeaderV1 {
     char     magic[4];             // "LPHF"
     uint16_t major_version;        // 1
     uint16_t minor_version;        // 首个稳定版建议为 0
-    uint32_t header_size;          // v1 中必须为 68
     uint64_t flags;                // 文件级 flags
     uint64_t toc_offset;           // TOC chunk header 的绝对偏移
     uint64_t toc_length;           // TOC chunk 总长度，含 header 与 padding
     uint64_t file_size;            // 文件总大小
-    uint64_t primary_manifest_id;  // 主 META chunk 的 chunk id
-    uint64_t reserved[2];          // v1 中必须为 0
+    uint64_t menifest_chunk_id;    // 主 META chunk 的 chunk id
+    uint64_t reserved[3];          // v1 中必须为 0
 };
 ```
 
@@ -145,17 +144,16 @@ struct LPFileHeaderV1 {
 - 必须写入 `magic = "LPHF"`
 - 必须写入 `major_version = 1`
 - 建议写入 `minor_version = 0`
-- 必须写入 `header_size = 68`
 - 必须将所有保留字段写为 0
 - 必须保证 `toc_offset`、`toc_length`、`file_size` 一致
-- 必须将 `primary_manifest_id` 指向必选 `META` chunk 的 id
+- 必须将 `menifest_chunk_id` 指向必选 `META` chunk 的 id
 
 读取器：
 
 - 必须拒绝非法 magic
-- 必须拒绝 `header_size != 68`
+- 必须拒绝不足 72 字节的文件
 - 必须拒绝 `toc_offset == 0`
-- 必须拒绝 `file_size < 68`
+- 必须拒绝 `file_size < 72`
 - 应拒绝不一致的偏移和长度字段
 - 在严格模式下，可拒绝非零保留字段
 
@@ -627,9 +625,9 @@ manifest 应通过 `extensions` 指明表示形式，例如：
 
 未来的 v1.x 修订必须：
 
-- 保持 68 字节文件头契约不变
+- 保持 72 字节文件头契约不变
 - 保持 48 字节 chunk 头契约不变
-- 不得通过增大 `header_size` 在 v1.x 内引入头部扩展
+- 不得通过增大 chunk 的 `header_size` 在 v1.x 内扩展 chunk 头
 - 不改变已有必选字段的语义
 - 仅新增可选字段或新的可选 chunk 类型
 
@@ -706,13 +704,12 @@ pub struct FileHeaderV1 {
     pub magic: [u8; 4],
     pub major_version: u16,
     pub minor_version: u16,
-    pub header_size: u32,
     pub flags: u64,
     pub toc_offset: u64,
     pub toc_length: u64,
     pub file_size: u64,
-    pub primary_manifest_id: u64,
-    pub reserved: [u64; 2],
+    pub menifest_chunk_id: u64,
+    pub reserved: [u64; 3],
 }
 
 #[repr(C)]
@@ -800,7 +797,7 @@ pub struct PlaybackPolicyV1 {
 1. 读取并校验固定 header。
 2. 跳转到 `toc_offset`。
 3. 解析并校验 canonical `TOCC`。
-4. 通过 `primary_manifest_id` 找到主 `META`。
+4. 通过 `menifest_chunk_id` 找到主 `META`。
 5. 解析 manifest JSON。
 6. 通过 `photo_chunk_id` 和 `video_chunk_id` 解析主封面图与主视频。
 7. 向上层暴露 payload 切片、reader 或 blob 源。
@@ -902,7 +899,7 @@ livephoto/
 
 `.livephoto` v1 是一种基于 chunk 的二进制容器格式，具有：
 
-- 固定 68 字节文件头
+- 固定 72 字节文件头
 - 固定 48 字节 chunk 头
 - 必选的 `META`、`PHOT`、`VIDE`、`TOCC`
 - 基于 JSON manifest 的资源关系定义

@@ -105,12 +105,11 @@ pub fn inspect_livephoto(options: InspectOptions) -> InspectResponse {
                     "magic": String::from_utf8_lossy(&parsed.header.magic),
                     "major_version": parsed.header.major_version,
                     "minor_version": parsed.header.minor_version,
-                    "header_size": parsed.header.header_size,
                     "flags": parsed.header.flags,
                     "toc_offset": parsed.header.toc_offset,
                     "toc_length": parsed.header.toc_length,
                     "file_size": parsed.header.file_size,
-                    "primary_manifest_id": parsed.header.primary_manifest_id,
+                    "menifest_chunk_id": parsed.header.menifest_chunk_id,
                 })
                 .to_string(),
                 chunks_json: json!(

@@ -119,7 +119,7 @@ The TOC should be placed at the end of the file in v1 so a writer can stream chu
 
 ## 6. File Header
 
-The file begins with a fixed 68-byte header.
+The file begins with a fixed 72-byte header. The first chunk starts at byte offset 72.
 
 ### 6.1 Binary Layout
 
@@ -128,13 +128,12 @@ struct LPFileHeaderV1 {
     char     magic[4];             // "LPHF"
     uint16_t major_version;        // 1
     uint16_t minor_version;        // 0 for first stable v1 release
-    uint32_t header_size;          // must be 68 in v1
     uint64_t flags;                // file-level flags
     uint64_t toc_offset;           // absolute byte offset of TOC chunk header
     uint64_t toc_length;           // full TOC chunk length including header and padding
     uint64_t file_size;            // total file size in bytes
-    uint64_t primary_manifest_id;  // chunk id of primary META chunk
-    uint64_t reserved[2];          // must be zero in v1
+    uint64_t menifest_chunk_id;    // chunk id of primary META chunk
+    uint64_t reserved[3];          // must be zero in v1
 };
 ```
 
@@ -145,17 +144,16 @@ Writers:
 - must write `magic = "LPHF"`
 - must write `major_version = 1`
 - should write `minor_version = 0`
-- must write `header_size = 68`
 - must set all unknown reserved fields to zero
 - must set `toc_offset`, `toc_length`, and `file_size` consistently
-- must set `primary_manifest_id` to the chunk id of the required `META` chunk
+- must set `menifest_chunk_id` to the chunk id of the required `META` chunk
 
 Readers:
 
 - must reject invalid magic
-- must reject `header_size != 68`
+- must reject files shorter than 72 bytes
 - must reject `toc_offset == 0`
-- must reject `file_size < 68`
+- must reject `file_size < 72`
 - should reject inconsistent offset or length fields
 - may reject non-zero reserved fields in strict mode
 
@@ -627,9 +625,9 @@ Readers should:
 
 Future v1.x revisions must:
 
-- preserve the 68-byte file header contract
+- preserve the 72-byte file header contract
 - preserve the 48-byte chunk header contract
-- not use larger `header_size` values to introduce header extensions within v1.x
+- not use larger chunk `header_size` values to introduce chunk header extensions within v1.x
 - avoid changing semantics of existing required fields
 - add only optional fields or new optional chunk types
 
@@ -706,13 +704,12 @@ pub struct FileHeaderV1 {
     pub magic: [u8; 4],
     pub major_version: u16,
     pub minor_version: u16,
-    pub header_size: u32,
     pub flags: u64,
     pub toc_offset: u64,
     pub toc_length: u64,
     pub file_size: u64,
-    pub primary_manifest_id: u64,
-    pub reserved: [u64; 2],
+    pub menifest_chunk_id: u64,
+    pub reserved: [u64; 3],
 }
 
 #[repr(C)]
@@ -800,7 +797,7 @@ Recommended read procedure:
 1. Read and validate the fixed header.
 2. Seek to `toc_offset`.
 3. Parse and validate the canonical `TOCC`.
-4. Resolve the primary `META` chunk using `primary_manifest_id`.
+4. Resolve the primary `META` chunk using `menifest_chunk_id`.
 5. Parse manifest JSON.
 6. Resolve `photo_chunk_id` and `video_chunk_id`.
 7. Expose borrowed payload slices or stream readers for image and video data.
@@ -901,7 +898,7 @@ livephoto/
 
 `.livephoto` v1 is a chunk-based binary container with:
 
-- a fixed 68-byte file header
+- a fixed 72-byte file header
 - a fixed 48-byte chunk header
 - required `META`, `PHOT`, `VIDE`, and `TOCC` semantics
 - JSON manifest-driven relationships

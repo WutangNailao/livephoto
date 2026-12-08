@@ -77,7 +77,7 @@ impl LivePhotoFile {
             validate_strict_tocc_uniqueness(&scanned_chunks, header.toc_offset)?;
         }
         let manifest_payload = payloads
-            .get(&header.primary_manifest_id)
+            .get(&header.menifest_chunk_id)
             .ok_or(Error::RequiredChunkMissing("META"))?;
         if manifest_payload.header.kind() != ChunkKind::Meta {
             return Err(Error::RequiredChunkMissing("META"));
@@ -197,7 +197,7 @@ impl LivePhotoFile {
         for (chunk_id, view) in &self.payloads {
             if *chunk_id == self.manifest.photo_chunk_id
                 || *chunk_id == self.manifest.video_chunk_id
-                || *chunk_id == self.header.primary_manifest_id
+                || *chunk_id == self.header.menifest_chunk_id
             {
                 continue;
             }
@@ -512,10 +512,6 @@ mod tests {
         asset.write_to_bytes(WriterOptions::default()).unwrap()
     }
 
-    fn write_u32_le(bytes: &mut [u8], offset: usize, value: u32) {
-        bytes[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
-    }
-
     fn write_u16_le(bytes: &mut [u8], offset: usize, value: u16) {
         bytes[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
     }
@@ -525,11 +521,11 @@ mod tests {
     }
 
     fn canonical_toc_offset(bytes: &[u8]) -> usize {
-        u64::from_le_bytes(bytes[20..28].try_into().expect("slice length should match")) as usize
+        u64::from_le_bytes(bytes[16..24].try_into().expect("slice length should match")) as usize
     }
 
     fn canonical_toc_length(bytes: &[u8]) -> usize {
-        u64::from_le_bytes(bytes[28..36].try_into().expect("slice length should match")) as usize
+        u64::from_le_bytes(bytes[24..32].try_into().expect("slice length should match")) as usize
     }
 
     #[test]
@@ -552,36 +548,22 @@ mod tests {
     }
 
     #[test]
-    fn rejects_file_header_sizes_other_than_fixed_v1_size() {
-        let mut larger = sample_asset_bytes();
-        write_u32_le(&mut larger, 8, crate::types::FILE_HEADER_SIZE_V1 + 4);
+    fn reads_fixed_72_byte_file_header_with_three_reserved_words() {
+        let mut bytes = sample_asset_bytes();
+        assert_eq!(&bytes[40..48], &1u64.to_le_bytes());
+        assert_eq!(&bytes[48..72], &[0; 24]);
+        assert_eq!(&bytes[72..76], b"META");
+        let parsed = LivePhotoFile::from_bytes(&bytes, ReaderOptions::default()).unwrap();
+        assert_eq!(parsed.header.menifest_chunk_id, 1);
+        assert_eq!(parsed.header.reserved, [0; 3]);
+        assert!(parsed.chunks.iter().all(|chunk| chunk.file_offset % 8 == 0));
+        assert_eq!(parsed.header.toc_offset % 8, 0);
 
-        let err = LivePhotoFile::from_bytes(&larger, ReaderOptions::default()).unwrap_err();
+        write_u64_le(&mut bytes, 64, 1);
+        let err = LivePhotoFile::from_bytes(&bytes, ReaderOptions::default()).unwrap_err();
         assert!(matches!(
             err,
-            Error::MalformedHeader(message) if message.contains("must equal")
-        ));
-
-        let recovery_err = LivePhotoFile::from_bytes(
-            &larger,
-            ReaderOptions {
-                strictness: Strictness::Recovery,
-                ..ReaderOptions::default()
-            },
-        )
-        .unwrap_err();
-        assert!(matches!(
-            recovery_err,
-            Error::MalformedHeader(message) if message.contains("must equal")
-        ));
-
-        let mut smaller = sample_asset_bytes();
-        write_u32_le(&mut smaller, 8, crate::types::FILE_HEADER_SIZE_V1 - 1);
-
-        let err = LivePhotoFile::from_bytes(&smaller, ReaderOptions::default()).unwrap_err();
-        assert!(matches!(
-            err,
-            Error::MalformedHeader(message) if message.contains("must equal")
+            Error::MalformedHeader(message) if message.contains("reserved fields")
         ));
     }
 
@@ -681,7 +663,7 @@ mod tests {
         let extra_tocc = bytes[toc_offset..toc_offset + toc_length].to_vec();
         bytes.extend_from_slice(&extra_tocc);
         let new_file_size = bytes.len() as u64;
-        write_u64_le(&mut bytes, 36, new_file_size);
+        write_u64_le(&mut bytes, 32, new_file_size);
 
         let parsed = LivePhotoFile::from_bytes(
             &bytes,
@@ -702,7 +684,7 @@ mod tests {
         let extra_tocc = bytes[toc_offset..toc_offset + toc_length].to_vec();
         bytes.extend_from_slice(&extra_tocc);
         let new_file_size = bytes.len() as u64;
-        write_u64_le(&mut bytes, 36, new_file_size);
+        write_u64_le(&mut bytes, 32, new_file_size);
 
         let err = LivePhotoFile::from_bytes(&bytes, ReaderOptions::default()).unwrap_err();
         assert!(matches!(

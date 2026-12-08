@@ -138,7 +138,7 @@ python3 -m http.server 8080
 
 - magic: `LPHF`
 - 小端整数编码
-- 固定 68 字节文件头
+- 固定 72 字节文件头
 - 固定 48 字节 chunk 头
 - 8 字节 chunk payload 对齐
 - `META` 使用 JSON manifest

@@ -136,15 +136,18 @@ async function parseLivePhoto(file) {
     throw new Error(`非法 magic: ${magic}`);
   }
 
-  const headerSize = view.getUint32(8, true);
-  const tocOffset = Number(view.getBigUint64(20, true));
-  const tocLength = Number(view.getBigUint64(28, true));
-  const fileSize = Number(view.getBigUint64(36, true));
-  const primaryManifestId = Number(view.getBigUint64(44, true));
-
-  if (headerSize !== 68) {
-    throw new Error(`file header_size 必须为 68，实际为 ${headerSize}`);
+  if (bytes.length < 72) {
+    throw new Error("v1 文件头必须有 72 字节");
   }
+
+  const majorVersion = view.getUint16(4, true);
+  if (majorVersion !== 1) {
+    throw new Error(`不支持的文件主版本: ${majorVersion}`);
+  }
+
+  const tocOffset = Number(view.getBigUint64(16, true));
+  const fileSize = Number(view.getBigUint64(32, true));
+  const menifestChunkId = Number(view.getBigUint64(40, true));
 
   if (fileSize !== bytes.length) {
     throw new Error(`file_size 不匹配: header=${fileSize}, actual=${bytes.length}`);
@@ -169,7 +172,7 @@ async function parseLivePhoto(file) {
     throw new Error("canonical TOC 不得包含 TOCC entry");
   }
 
-  const manifestChunk = chunks.find((chunk) => chunk.chunkId === primaryManifestId);
+  const manifestChunk = chunks.find((chunk) => chunk.chunkId === menifestChunkId);
   if (!manifestChunk || manifestChunk.kind !== "META") {
     throw new Error("未找到主 META chunk");
   }
@@ -183,7 +186,6 @@ async function parseLivePhoto(file) {
   }
 
   return {
-    headerSize,
     manifest,
     photo,
     video,

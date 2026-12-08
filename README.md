@@ -138,7 +138,7 @@ The current format is chunk-based and uses:
 
 - magic: `LPHF`
 - little-endian integer encoding
-- a fixed 68-byte file header
+- a fixed 72-byte file header
 - a fixed 48-byte chunk header
 - 8-byte chunk payload alignment
 - JSON manifest payloads for `META`
