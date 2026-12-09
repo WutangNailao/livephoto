@@ -97,15 +97,7 @@ This manifest is enough for `pack`:
   "video_chunk_id": 3,
   "photo_mime": "image/heic",
   "video_mime": "video/quicktime",
-  "has_audio": false,
-  "playback": {
-    "autoplay": false,
-    "loop": false,
-    "bounce": false,
-    "muted_by_default": false,
-    "return_to_cover": true,
-    "hold_last_frame": false
-  }
+  "has_audio": false
 }
 ```
 

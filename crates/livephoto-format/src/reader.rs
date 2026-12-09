@@ -480,7 +480,7 @@ fn validate_manifest_payload_mime(
 mod tests {
     use super::*;
     use crate::error::Error;
-    use crate::manifest::{ManifestV1, PlaybackPolicyV1};
+    use crate::manifest::ManifestV1;
     use crate::writer::{LivePhotoAsset, WriterOptions};
 
     fn sample_manifest() -> ManifestV1 {
@@ -497,7 +497,6 @@ mod tests {
             photo_mime: "image/jpeg".to_string(),
             video_mime: "video/mp4".to_string(),
             has_audio: true,
-            playback: PlaybackPolicyV1::default(),
             ..ManifestV1::default()
         }
     }

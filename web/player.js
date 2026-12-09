@@ -36,7 +36,6 @@ fileInput.addEventListener("change", async (event) => {
     coverImage.src = currentState.photoUrl;
     motionVideo.src = currentState.videoUrl;
     motionVideo.currentTime = 0;
-    motionVideo.muted = parsed.manifest.playback.muted_by_default ?? false;
 
     manifestOutput.textContent = JSON.stringify(parsed.manifest, null, 2);
     chunksOutput.textContent = parsed.chunks

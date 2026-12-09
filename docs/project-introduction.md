@@ -59,20 +59,9 @@ For example:
 
 That makes it difficult to productize dynamic photos as a truly cross-platform capability.
 
-### 4. Playback semantics are rarely unified
+### 4. The cover and motion clip need a shared time reference
 
-A dynamic photo is not just "an image and a video stored together".
-
-It also needs semantic rules for:
-
-- what should be shown by default
-- which video moment corresponds to the cover still
-- whether playback should autoplay
-- whether playback should loop
-- whether audio should be muted by default
-- whether the player should return to the cover image or hold the last frame
-
-If these semantics are not defined at the format level, every player, editor, and exporter is forced to guess, and the user experience becomes inconsistent across platforms.
+A dynamic photo needs to identify its primary still image and the moment in the motion clip that corresponds to it. With that relationship recorded in the file, viewers and editors can use it without guessing.
 
 ## The `livephoto` Solution
 
@@ -131,7 +120,7 @@ That allows it to transport:
 
 This keeps media encoding separate from resource organization.
 
-### 4. Explicit playback semantics
+### 4. An explicit relationship between the cover and motion clip
 
 The format is not just a wrapper around image bytes and video bytes. The manifest defines:
 
@@ -139,9 +128,8 @@ The format is not just a wrapper around image bytes and video bytes. The manifes
 - cover timestamp
 - references to the primary image and video
 - whether the asset has audio
-- default playback behavior
 
-That gives different implementations a shared semantic model instead of leaving everything to player-specific assumptions.
+Applications use the same description of the asset and decide how to play it in their own context.
 
 ### 5. Bridgeability with existing ecosystems
 
@@ -213,7 +201,7 @@ Players, editors, and converters should be built on top of a stable container an
 
 ### 3. Keep semantics explicit
 
-The cover still, motion clip, timing, and playback policy should be clearly defined at the format level.
+The format defines the cover still, motion clip, and their timing relationship.
 
 ### 4. Stay extensible, but keep v1 focused
 
@@ -291,7 +279,7 @@ More broadly, the project is not only about "how to play a moving photo". It is 
 
 The `livephoto` project is trying to solve a long-standing problem that still lacks a clean answer:
 
-How do you organize "a still image + a short motion clip + playback semantics + bridge metadata" into a formal media object that is cross-platform, storable, transferable, playable, and evolvable?
+How do you organize "a still image + a short motion clip + cover timing + bridge metadata" into a formal media object that is cross-platform, storable, transferable, playable, and evolvable?
 
 The answer proposed by `.livephoto` is:
 

@@ -7,16 +7,6 @@ use crate::media::{PhotoFormat, VideoFormat};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum InteractionHint {
-    Tap,
-    Hover,
-    Press,
-    Viewport,
-    Programmatic,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
 pub enum PosterStrategy {
     Explicit,
     VideoFrame,
@@ -39,40 +29,6 @@ pub enum ExifFormat {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct PlaybackPolicyV1 {
-    pub autoplay: bool,
-    #[serde(rename = "loop")]
-    pub loop_: bool,
-    pub bounce: bool,
-    pub muted_by_default: bool,
-    pub return_to_cover: bool,
-    #[serde(default)]
-    pub hold_last_frame: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub interaction_hint: Option<InteractionHint>,
-}
-
-impl PlaybackPolicyV1 {
-    pub fn new() -> Self {
-        Self {
-            autoplay: false,
-            loop_: false,
-            bounce: false,
-            muted_by_default: false,
-            return_to_cover: true,
-            hold_last_frame: false,
-            interaction_hint: None,
-        }
-    }
-}
-
-impl Default for PlaybackPolicyV1 {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BridgeDescriptorV1 {
     pub target: String,
     pub chunk_id: u64,
@@ -92,7 +48,6 @@ pub struct ManifestV1 {
     pub photo_mime: String,
     pub video_mime: String,
     pub has_audio: bool,
-    pub playback: PlaybackPolicyV1,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -127,8 +82,6 @@ pub struct ManifestV1 {
     pub alpha_mode: Option<AlphaMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub poster_strategy: Option<PosterStrategy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub preferred_seek_pre_roll_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub extensions: BTreeMap<String, serde_json::Value>,
 }
@@ -273,7 +226,6 @@ mod tests {
             photo_mime: "image/jpeg".to_string(),
             video_mime: "video/mp4".to_string(),
             has_audio: true,
-            playback: PlaybackPolicyV1::default(),
             ..ManifestV1::default()
         }
     }

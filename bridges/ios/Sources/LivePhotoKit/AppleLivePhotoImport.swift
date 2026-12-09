@@ -140,14 +140,6 @@ extension LivePhotoKit {
             "photo_mime": photoMIME,
             "video_mime": videoMIME,
             "has_audio": !video.tracks(withMediaType: .audio).isEmpty,
-            "playback": [
-                "autoplay": false,
-                "loop": false,
-                "bounce": false,
-                "muted_by_default": false,
-                "return_to_cover": true,
-                "hold_last_frame": false,
-            ],
         ]
         try JSONSerialization.data(withJSONObject: manifest).write(to: manifestURL)
 

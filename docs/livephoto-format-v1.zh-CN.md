@@ -50,7 +50,7 @@
 
 - 封面图是默认静态表示
 - 动态视频是动态表示
-- manifest 定义时间信息、尺寸信息、默认播放策略以及各块之间的关系
+- manifest 定义时间信息、尺寸信息以及各块之间的关系
 - 所有二进制资源都以带类型的 chunk 形式存储，容器本身不重定义媒体编码
 
 ## 4. 二进制约定
@@ -297,7 +297,7 @@ struct LPToCEntryV1 {
 
 `META` 的 payload 是 UTF-8 JSON。
 
-它定义逻辑关系、播放默认值与元数据语义。
+它描述媒体属性和各 chunk 之间的关系。
 
 v1 中必须存在且仅存在一个主 `META`。
 
@@ -316,14 +316,7 @@ v1 中必须存在且仅存在一个主 `META`。
   "video_chunk_id": 3,
   "photo_mime": "image/jpeg",
   "video_mime": "video/mp4",
-  "has_audio": true,
-  "playback": {
-    "autoplay": false,
-    "loop": false,
-    "bounce": false,
-    "muted_by_default": false,
-    "return_to_cover": true
-  }
+  "has_audio": true
 }
 ```
 
@@ -345,7 +338,6 @@ v1 中定义以下根对象字段。
 | `photo_mime` | string | 是 | 主封面图 payload 的 MIME 类型。支持值见 9.2 节。 |
 | `video_mime` | string | 是 | 主动态视频 payload 的 MIME 类型。支持值见 9.3 节。 |
 | `has_audio` | boolean | 是 | 主动态视频是否包含可听音频。 |
-| `playback` | object | 是 | 播放策略对象。详见 9.1.3 节。 |
 | `title` | string | 否 | 可选的人类可读标题。 |
 | `description` | string | 否 | 可选的人类可读描述。 |
 | `author` | string | 否 | 可选的作者或创建者标识。 |
@@ -363,7 +355,6 @@ v1 中定义以下根对象字段。
 | `color_space` | string | 否 | 可选的主展示色彩空间提示。 |
 | `alpha_mode` | 字符串枚举 | 否 | 可选的 alpha 解释提示。允许值见下文。 |
 | `poster_strategy` | 字符串枚举 | 否 | 可选的封面选择策略提示。允许值见下文。 |
-| `preferred_seek_pre_roll_ms` | 整数（`u64`） | 否 | 可选播放器提示，表示在 seek 到目标位置前建议预解码的时长，单位毫秒。 |
 | `extensions` | `string -> 任意 JSON 值` 的对象映射 | 否 | 可选的厂商扩展或未来兼容字段。读取器必须忽略未知键。 |
 
 `alpha_mode` 在 v1 中允许的值：
@@ -385,29 +376,7 @@ v1 中定义以下根对象字段。
 | `target` | string | 是 | bridge 目标标识，例如 `"apple-live-photo"` 或 `"android-motion-photo"`。 |
 | `chunk_id` | 整数（`u64`） | 是 | 对应 bridge 元数据 chunk 的 id。 |
 
-#### 9.1.3 Playback 对象
-
-`playback` 在 v1 中定义的字段：
-
-| 名称 | 类型 | 是否必须 | 说明 |
-| --- | --- | --- | --- |
-| `autoplay` | boolean | 是 | 资源展示时是否应自动开始播放。 |
-| `loop` | boolean | 是 | 到达末尾后是否应从头重新播放。 |
-| `bounce` | boolean | 是 | 是否在支持时尝试正向后再反向播放。 |
-| `muted_by_default` | boolean | 是 | 若存在音频，播放开始时是否默认静音。 |
-| `return_to_cover` | boolean | 是 | 播放结束后是否应恢复到封面图表示。 |
-| `hold_last_frame` | boolean | 否 | 若为 `true` 且 `return_to_cover == false`，播放器可以停留在最后一帧。 |
-| `interaction_hint` | 字符串枚举 | 否 | 可选的交互触发提示。允许值见下文。 |
-
-`interaction_hint` 在 v1 中允许的值：
-
-- `"tap"`
-- `"hover"`
-- `"press"`
-- `"viewport"`
-- `"programmatic"`
-
-#### 9.1.4 Manifest 校验规则
+#### 9.1.3 Manifest 校验规则
 
 读取器应至少校验：
 
@@ -573,42 +542,11 @@ manifest 应通过 `extensions` 指明表示形式，例如：
 - 读取器在可行时应对 payload 做格式探测，并在不匹配时警告
 - 写入器不应依赖 payload 内部文件扩展名判断格式
 
-## 12. 播放语义
+## 12. 封面与动态视频的关系
 
-该格式明确区分“存储结构”与“播放语义”。
+`PHOT` 是主静态图，`cover_timestamp_ms` 指明它在 `VIDE` 时间轴上对应的时刻。
+若封面图从视频抽帧得到，则该值指向源帧的时间点；若封面图独立拍摄，则指向视频中与封面最接近的时刻。
 
-### 12.1 默认渲染
-
-默认状态下：
-
-- 显示封面图
-- 除非 `playback.autoplay == true`，否则不自动播放
-- 若存在音频，则遵循 `muted_by_default`
-
-### 12.2 封面语义
-
-`cover_timestamp_ms` 用于定义封面图与动态视频之间的精确语义关系。
-
-用法：
-
-- 若封面图从视频抽帧得到，则该值指向源帧时间点
-- 若封面图独立拍摄，则该值指向视频中最接近该静态语义的时间点
-- 播放器在回退到封面语义时，应以该时间点作为参考
-
-### 12.3 播放结束策略
-
-若 `return_to_cover == true`：
-
-- 播放器在播放结束后应恢复到封面表现
-
-若 `hold_last_frame == true` 且 `return_to_cover == false`：
-
-- 播放器可停留在最终解码帧
-
-若 `bounce == true`：
-
-- 播放器可以执行正放后反放
-- 若不支持反向播放，可以忽略该字段
 
 ## 13. 兼容性策略
 
@@ -757,22 +695,8 @@ pub struct ManifestV1 {
     pub photo_mime: String,
     pub video_mime: String,
     pub has_audio: bool,
-    pub playback: PlaybackPolicyV1,
     #[serde(default)]
     pub extensions: serde_json::Value,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct PlaybackPolicyV1 {
-    pub autoplay: bool,
-    pub loop: bool,
-    pub bounce: bool,
-    pub muted_by_default: bool,
-    pub return_to_cover: bool,
-    #[serde(default)]
-    pub hold_last_frame: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub interaction_hint: Option<String>,
 }
 ```
 
@@ -832,15 +756,6 @@ pub struct PlaybackPolicyV1 {
   "photo_mime": "image/jpeg",
   "video_mime": "video/mp4",
   "has_audio": true,
-  "playback": {
-    "autoplay": false,
-    "loop": false,
-    "bounce": false,
-    "muted_by_default": false,
-    "return_to_cover": true,
-    "hold_last_frame": false,
-    "interaction_hint": "press"
-  },
   "title": "sample asset",
   "software": "livephoto-rs/0.1.0",
   "extensions": {

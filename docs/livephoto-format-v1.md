@@ -50,7 +50,7 @@ The semantic model is:
 
 - the cover image is the default still representation
 - the motion video is the dynamic representation
-- the manifest defines timing, dimensions, playback defaults, and chunk relationships
+- the manifest defines timing, dimensions, and chunk relationships
 - all binary resources are stored as opaque payloads with typed chunk headers
 
 ## 4. Binary Conventions
@@ -297,7 +297,7 @@ Vendor-defined auxiliary indexes must use `VEND` or another non-`TOCC` chunk typ
 
 The `META` chunk payload is UTF-8 JSON.
 
-It defines logical relationships, playback defaults, and metadata schema values.
+It describes the media and the relationships between chunks.
 
 Exactly one primary `META` chunk is required in v1.
 
@@ -316,14 +316,7 @@ Exactly one primary `META` chunk is required in v1.
   "video_chunk_id": 3,
   "photo_mime": "image/jpeg",
   "video_mime": "video/mp4",
-  "has_audio": true,
-  "playback": {
-    "autoplay": false,
-    "loop": false,
-    "bounce": false,
-    "muted_by_default": false,
-    "return_to_cover": true
-  }
+  "has_audio": true
 }
 ```
 
@@ -345,7 +338,6 @@ The following root fields are defined in v1.
 | `photo_mime` | string | Yes | MIME type of the primary cover image payload. See Section 9.2 for supported values. |
 | `video_mime` | string | Yes | MIME type of the primary motion video payload. See Section 9.3 for supported values. |
 | `has_audio` | boolean | Yes | Whether the primary motion video contains audible media. |
-| `playback` | object | Yes | Playback policy object. See Section 9.1.3. |
 | `title` | string | No | Optional human-readable title. |
 | `description` | string | No | Optional human-readable description. |
 | `author` | string | No | Optional author or creator attribution. |
@@ -363,7 +355,6 @@ The following root fields are defined in v1.
 | `color_space` | string | No | Optional color space hint for primary presentation. |
 | `alpha_mode` | string enum | No | Optional alpha interpretation hint. Allowed values are listed below. |
 | `poster_strategy` | string enum | No | Optional strategy hint describing how the poster image was chosen. Allowed values are listed below. |
-| `preferred_seek_pre_roll_ms` | integer (`u64`) | No | Optional player hint indicating how much decode pre-roll to apply before a target seek position. |
 | `extensions` | object mapping strings to arbitrary JSON values | No | Optional vendor or future-compatible extension fields. Unknown keys must be ignored by readers. |
 
 `alpha_mode` values in v1:
@@ -385,29 +376,7 @@ The following root fields are defined in v1.
 | `target` | string | Yes | Bridge target identifier such as `"apple-live-photo"` or `"android-motion-photo"`. |
 | `chunk_id` | integer (`u64`) | Yes | Chunk id of the associated bridge metadata chunk. |
 
-#### 9.1.3 Playback Object
-
-Defined `playback` fields:
-
-| Name | Type | Required | Notes |
-| --- | --- | --- | --- |
-| `autoplay` | boolean | Yes | Whether playback should begin automatically when the asset is presented. |
-| `loop` | boolean | Yes | Whether playback should restart from the beginning after reaching the end. |
-| `bounce` | boolean | Yes | Whether playback should attempt forward-then-reverse presentation when supported. |
-| `muted_by_default` | boolean | Yes | Whether playback should start muted when audio exists. |
-| `return_to_cover` | boolean | Yes | Whether the player should restore the cover representation after playback ends. |
-| `hold_last_frame` | boolean | No | If `true` and `return_to_cover == false`, the player may remain on the final decoded frame. |
-| `interaction_hint` | string enum | No | Optional interaction trigger hint. Allowed values are listed below. |
-
-Allowed `interaction_hint` values in v1:
-
-- `"tap"`
-- `"hover"`
-- `"press"`
-- `"viewport"`
-- `"programmatic"`
-
-#### 9.1.4 Manifest Validation Rules
+#### 9.1.3 Manifest Validation Rules
 
 Readers should validate:
 
@@ -573,42 +542,13 @@ Rules:
 - readers should sniff payloads when possible and warn on mismatches
 - writers should not rely on file extension inside payloads
 
-## 12. Playback Semantics
+## 12. Cover and Motion Relationship
 
-The format distinguishes storage from playback semantics.
+`PHOT` is the primary still image. `cover_timestamp_ms` identifies the moment in
+the `VIDE` timeline that corresponds to it. If the cover was extracted from the
+video, this is the source frame timestamp. If the cover was captured separately,
+this is the closest corresponding moment in the video.
 
-### 12.1 Default Rendering
-
-Default state:
-
-- render the cover image
-- do not autoplay unless `playback.autoplay == true`
-- honor `muted_by_default` if video audio exists
-
-### 12.2 Cover Semantics
-
-`cover_timestamp_ms` defines the exact semantic relationship between still and motion.
-
-Usage:
-
-- if the cover image was extracted from the video, this points to the source frame
-- if the cover image was independently captured, this points to the nearest representative frame
-- players should seek to this time when transitioning back to cover semantics
-
-### 12.3 End-of-Playback Policy
-
-If `return_to_cover == true`:
-
-- the player should restore the cover representation after playback ends
-
-If `hold_last_frame == true` and `return_to_cover == false`:
-
-- the player may remain on the final decoded frame
-
-If `bounce == true`:
-
-- a player may play forward then reverse
-- if reverse playback is unsupported, the player may ignore `bounce`
 
 ## 13. Compatibility Policy
 
@@ -757,22 +697,8 @@ pub struct ManifestV1 {
     pub photo_mime: String,
     pub video_mime: String,
     pub has_audio: bool,
-    pub playback: PlaybackPolicyV1,
     #[serde(default)]
     pub extensions: serde_json::Value,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct PlaybackPolicyV1 {
-    pub autoplay: bool,
-    pub loop: bool,
-    pub bounce: bool,
-    pub muted_by_default: bool,
-    pub return_to_cover: bool,
-    #[serde(default)]
-    pub hold_last_frame: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub interaction_hint: Option<String>,
 }
 ```
 
@@ -832,15 +758,6 @@ No thumbnail, EXIF, XMP, or bridge chunk is required.
   "photo_mime": "image/jpeg",
   "video_mime": "video/mp4",
   "has_audio": true,
-  "playback": {
-    "autoplay": false,
-    "loop": false,
-    "bounce": false,
-    "muted_by_default": false,
-    "return_to_cover": true,
-    "hold_last_frame": false,
-    "interaction_hint": "press"
-  },
   "title": "sample asset",
   "software": "livephoto-rs/0.1.0",
   "extensions": {

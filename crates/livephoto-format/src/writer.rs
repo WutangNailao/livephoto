@@ -437,7 +437,6 @@ pub fn optional_chunks_from_asset_like(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::PlaybackPolicyV1;
 
     fn sample_manifest() -> ManifestV1 {
         ManifestV1 {
@@ -453,7 +452,6 @@ mod tests {
             photo_mime: "image/jpeg".to_string(),
             video_mime: "video/mp4".to_string(),
             has_audio: true,
-            playback: PlaybackPolicyV1::default(),
             ..ManifestV1::default()
         }
     }

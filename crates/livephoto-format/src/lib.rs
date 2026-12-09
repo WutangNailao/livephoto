@@ -12,8 +12,8 @@ pub use chunk::{
 };
 pub use error::{ConformanceIssue, Error, Result};
 pub use manifest::{
-    AlphaMode, AndroidBridgeV1, AppleBridgeV1, BridgeDescriptorV1, ExifFormat, InteractionHint,
-    ManifestV1, PlaybackPolicyV1, PosterStrategy, VendorPayloadV1,
+    AlphaMode, AndroidBridgeV1, AppleBridgeV1, BridgeDescriptorV1, ExifFormat, ManifestV1,
+    PosterStrategy, VendorPayloadV1,
 };
 pub use media::{PhotoFormat, VideoFormat};
 pub use reader::{ChunkPayloadView, LivePhotoAssetLike, LivePhotoFile};
